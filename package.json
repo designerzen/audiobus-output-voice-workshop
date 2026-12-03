@@ -32,7 +32,7 @@
 		"commit": "390ea35e98a183beb6478f894ca40e7290be92bc"
 	},
 	"devDependencies": {
-		"esbuild": "^0.27.3",
+		"esbuild": "^0.27.7",
 		"typescript": "~5.9.3"
 	}
 }
