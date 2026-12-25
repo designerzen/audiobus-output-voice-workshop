@@ -156,6 +156,19 @@ export const PITCH_CLASS_VOWELS = ["a", "ɑ", "e", "ɛ", "i", "ə", "o", "ɔ", "
 
 export const vowelPosition = (ipa: string) => VOWELS.find((v) => v.ipa === ipa) ?? VOWELS[3]
 
+/** Vowels a lyric sings that the pad has no mark for, placed between the pad's own. */
+const LYRIC_VOWELS: Readonly<Record<string, { x: number; y: number }>> = {
+	ɪ: { x: 0.1, y: 0.15 },
+	æ: { x: 0.3, y: 0.85 },
+	ʌ: { x: 0.75, y: 0.7 },
+	ʊ: { x: 0.9, y: 0.15 },
+	ɜ: { x: 0.5, y: 0.45 }
+}
+
+/** Where on the pad an IPA vowel is: the pad's own, then those between them; "a" otherwise. */
+export const lyricVowelPosition = (ipa: string): { x: number; y: number } =>
+	LYRIC_VOWELS[ipa] ?? vowelPosition(ipa)
+
 /** Keep a patch inside the ranges and the known choices. */
 export function sanitizeSettings(patch: Partial<Settings>, current: Settings): Settings {
 	const next = { ...current }

@@ -52,6 +52,15 @@ The musical settings below are controls (`configure()`, or `getUiDescriptor()` a
 | `transpose` | `0` | Semitones |
 | `volume` | `0` | dB |
 
+## Singing vowels
+
+`singVowels(vowels)` takes a list of IPA vowels and sings them one per note, ignoring `vowelMode`. Once the list runs out, the last vowel holds. When a held note is released and the voice glides back to a note still held, it keeps the vowel it is singing. `singVowels(undefined)` goes back to `vowelMode`, and nothing is saved. The pad's own vowels sit where its marks are, and `ɪ æ ʌ ʊ ɜ` sit between them. A lyrics source can use this to sing each syllable's vowel.
+
+```ts
+voice.singVowels(["i", "ʊ"])
+voice.noteOn(60, 100) // [i]
+```
+
 ## Building the worklet
 
 [settings.ts](settings.ts) is the authoritative list of defaults, ranges and choices; [the output](output-voice-workshop.ts) defines runtime options and lifecycle. Release notes and call `destroy()` on removal; the host owns its AudioContext. Harmoneasy already registers the `voice-workshop` output. [package.json](package.json) declares the version, export subpaths and build/type-check commands.

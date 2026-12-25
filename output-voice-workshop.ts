@@ -6,6 +6,7 @@ import {
 	VOICES,
 	VOWEL_MODES,
 	VOWEL_SEQUENCE,
+	lyricVowelPosition,
 	sanitizeSettings,
 	vowelPosition,
 	type NumericSetting,
@@ -38,7 +39,7 @@ export interface Options extends Partial<Settings> {
  * A physically modelled human voice (Voice Workshop by Fabio Angela): lungs,
  * vocal folds and a vocal tract with tongue, lips, velum and nose. Notes set
  * the pitch and the breath, one note at a time; the vowel comes from the pad,
- * a sequence, or the note's pitch class.
+ * a sequence, or the note's pitch class, or a lyric's vowels (singVowels).
  */
 export default class OutputVoiceWorkshop extends EventTarget {
 	static ID = 0
@@ -58,6 +59,9 @@ export default class OutputVoiceWorkshop extends EventTarget {
 	#held: number[] = []
 	#velocities = new Map<number, number>()
 	#cycle = 0
+	/** A lyric's vowels (IPA), one a note, while it is sung. */
+	#vowels?: string[]
+	#vowelAt = 0
 	#generation = 0
 	#connected = true
 	#destroyed = false
@@ -164,7 +168,20 @@ export default class OutputVoiceWorkshop extends EventTarget {
 		this.dispatchEvent(new Event(EVENT_CONFIGURATION_CHANGED))
 	}
 
+	/**
+	 * Sing these vowels (IPA, such as a lyric input's syllables have), one a note, in place of the
+	 * vowel mode; past the last, it holds. Undefined goes back to the vowel mode. Nothing is saved.
+	 */
+	singVowels(vowels: readonly string[] | undefined): void {
+		this.#vowels = vowels?.length ? [...vowels] : undefined
+		this.#vowelAt = 0
+	}
+
 	#vowelFor(note: number): { x: number; y: number } | undefined {
+		if (this.#vowels) {
+			const at = Math.min(this.#vowelAt++, this.#vowels.length - 1)
+			return lyricVowelPosition(this.#vowels[at])
+		}
 		switch (this.#settings.vowelMode) {
 			case "cycle":
 				return vowelPosition(VOWEL_SEQUENCE[this.#cycle++ % VOWEL_SEQUENCE.length])
@@ -179,13 +196,14 @@ export default class OutputVoiceWorkshop extends EventTarget {
 		note: number,
 		velocity: number,
 		legato: boolean,
-		vowel = this.#vowelFor(note)
+		/** null keeps the vowel sounding */
+		vowel: { x: number; y: number } | null | undefined = this.#vowelFor(note)
 	): Promise<void> {
 		return this.#send({
 			type: "note",
 			frequency: midiNoteToFrequency(note + this.#settings.transpose),
 			velocity: velocity / 127,
-			vowel: vowel && { x: vowel.x, y: vowel.y },
+			vowel: vowel ? { x: vowel.x, y: vowel.y } : undefined,
 			legato
 		})
 	}
@@ -213,8 +231,11 @@ export default class OutputVoiceWorkshop extends EventTarget {
 		} else if (index === this.#held.length) {
 			// the sounding note let go: glide back to the last one still held
 			const previous = this.#held[this.#held.length - 1]
+			// the vowel sung stays; only the pitch mode gives the note back its own
 			const vowel =
-				this.#settings.vowelMode === "pitch" ? this.#vowelFor(previous) : undefined
+				this.#settings.vowelMode === "pitch" && !this.#vowels
+					? this.#vowelFor(previous)
+					: null
 			void this.#sing(previous, this.#velocities.get(previous) ?? 100, true, vowel)
 		}
 	}
